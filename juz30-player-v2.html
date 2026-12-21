@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juz 30 · Mishary Rashid Alafasy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#E76F51">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Noto+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E7;
+    --ink:#22201E;
+    --coral:#E76F51;
+    --mustard:#F4C44E;
+    --mint:#6BBF9B;
+    --teal:#5EA9B8;
+    --lilac:#C89EC4;
+    --cream-2:#EFE7D6;
+    --border:2.5px solid var(--ink);
+    --shadow:4px 4px 0 var(--ink);
+    --shadow-sm:3px 3px 0 var(--ink);
+    --display:"Bricolage Grotesque",system-ui,sans-serif;
+    --arabic:"Noto Sans Arabic",system-ui,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--display);position:relative}
+  /* subtle paper grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.28;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13  0 0 0 0 0.12  0 0 0 0 0.12  0 0 0 .45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 16px 64px}
+  .mono{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+  .ar{font-family:var(--arabic);direction:rtl}
+  button,input{font:inherit;color:var(--ink)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+
+  /* ---------- masthead ---------- */
+  header{
+    display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
+    margin-bottom:26px;padding-bottom:18px;border-bottom:var(--border);
+  }
+  .kicker{display:inline-block;background:var(--mustard);border:var(--border);border-radius:999px;padding:3px 12px;box-shadow:var(--shadow-sm)}
+  header h1{font-weight:800;font-size:clamp(40px,7vw,80px);line-height:.92;margin:14px 0 0;letter-spacing:-.02em}
+  header h1 span{color:var(--coral)}
+  .stamp{
+    background:var(--mint);border:var(--border);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);
+    transform:rotate(-2deg);font-weight:600;font-size:14px;text-align:center;line-height:1.3;
+  }
+  .stamp small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+  @media (max-width:640px){header{grid-template-columns:1fr}.stamp{justify-self:start}}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+  @media (min-width:861px){.now{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+
+  /* ---------- now playing ---------- */
+  .now{
+    position:relative;isolation:isolate;background:var(--coral);border:var(--border);border-radius:18px;
+    box-shadow:var(--shadow);padding:16px;
+  }
+  .cover{
+    background:var(--lilac);border:var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;
+  }
+  .cover-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:2px 10px;background:var(--paper);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .bignum{font-weight:800;font-size:clamp(84px,17vw,140px);line-height:.85;margin:14px 0 0;letter-spacing:-.04em}
+  .cover-ar{font-family:var(--arabic);font-weight:700;font-size:30px;margin:12px 0 0;direction:rtl;text-align:right}
+  .cover-tr{font-weight:600;font-size:22px;margin:2px 0 0}
+  .cover-mean{font-size:14px;margin:6px 0 0}
+  .cover-dots{position:absolute;right:-18px;bottom:-18px;width:90px;height:90px;border-radius:50%;background:var(--mustard);border:var(--border)}
+
+  .status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 6px;flex-wrap:wrap}
+  .status{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+  .dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);background:var(--cream-2)}
+  .status.playing .dot{background:var(--mint);animation:pulse 1.2s ease-in-out infinite}
+  .status.loading .dot{background:var(--mustard);animation:pulse .6s ease-in-out infinite}
+  .status.error .dot{background:var(--coral)}
+  @keyframes pulse{50%{transform:scale(.6)}}
+  .stamp-reciter{background:var(--mint);border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-weight:600;font-size:12px}
+
+  .notice{display:none;margin-top:10px;background:var(--paper);border:var(--border);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm);font-size:14px;line-height:1.4}
+  .notice.show{display:block}
+  .notice.error{background:var(--mustard)}
+  .notice.slow{background:var(--teal)}
+  .notice strong{display:block;font-size:15px;margin-bottom:2px}
+
+  .bar{margin:14px 0 4px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;background:var(--paper);border:2px solid var(--ink);border-radius:999px}
+  input[type=range]::-moz-range-track{height:10px;background:var(--paper);border:2px solid var(--ink);border-radius:999px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;background:var(--mustard);border:2.5px solid var(--ink);border-radius:50%;box-shadow:2px 2px 0 var(--ink)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;background:var(--mustard);border:2.5px solid var(--ink);border-radius:50%}
+  #progress{background:linear-gradient(to right,var(--mint) var(--p,0%),transparent var(--p,0%))}
+  .times{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;margin-bottom:14px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+    background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;box-shadow:var(--shadow-sm);
+    min-height:44px;min-width:44px;padding:8px 12px;font-weight:600;font-size:14px;
+    transition:transform .05s,box-shadow .05s;
+  }
+  .btn:hover{background:var(--cream-2)}
+  .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  .btn svg{width:22px;height:22px;display:block}
+  .btn.on{background:var(--mustard)}
+  .btn.round{border-radius:999px;width:44px;padding:0}
+  .btn.play{width:76px;height:76px;min-width:76px;border-radius:22px;background:var(--mustard);box-shadow:4px 4px 0 var(--ink)}
+  .btn.play svg{width:32px;height:32px}
+  .btn.play:hover{background:var(--mustard)}
+
+  .controls{display:flex;align-items:center;justify-content:center;gap:12px}
+  .secondary{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:center;margin-top:16px}
+  .vol{display:flex;align-items:center;gap:8px;background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;padding:6px 10px;box-shadow:var(--shadow-sm);min-width:0}
+  .vol input{width:100%;min-width:60px}
+  .vol input::-webkit-slider-runnable-track{height:6px}
+  .vol input::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6px}
+  @media (max-width:420px){.secondary{grid-template-columns:1fr 1fr}.vol{grid-column:1/-1}}
+
+  audio{display:none}
+
+  /* ---------- list ---------- */
+  .list-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .search-wrap{position:relative;flex:1;min-width:200px}
+  .search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;pointer-events:none}
+  .search{
+    width:100%;padding:10px 14px 10px 40px;background:var(--paper);border:var(--border);border-radius:12px;
+    box-shadow:var(--shadow-sm);font-size:15px;
+  }
+  .search::placeholder{color:#7a756c}
+  .meanbtn{background:var(--paper)}
+  .count{font-family:var(--mono);font-size:12px;margin:0 0 10px}
+
+  .surah-list{
+    list-style:none;margin:0;padding:4px 6px 4px 0;
+    scrollbar-color:var(--ink) var(--paper);
+  }
+  .surah-list li{margin:0 0 10px}
+  .row{
+    width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;
+    background:var(--paper);border:var(--border);border-radius:14px;box-shadow:var(--shadow-sm);
+    padding:10px 14px 10px 10px;cursor:pointer;transition:transform .05s,box-shadow .05s,background .1s;
+  }
+  .row:hover{background:var(--cream-2)}
+  .row:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+  .row[aria-current="true"]{background:var(--mustard)}
+  .badge{
+    width:52px;height:52px;border-radius:50%;border:2.5px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:-.02em;
+  }
+  .c0{background:var(--coral)} .c1{background:var(--mustard)} .c2{background:var(--mint)} .c3{background:var(--teal)} .c4{background:var(--lilac)}
+  .names{min-width:0}
+  .names .ar-name{font-family:var(--arabic);font-weight:700;font-size:20px;line-height:1.3;display:block;direction:rtl;text-align:right}
+  .names .tr{font-weight:600;font-size:16px;display:block}
+  .names .mean{font-size:13px;display:none;margin-top:2px}
+  .show-mean .names .mean{display:block}
+  .verses{font-family:var(--mono);font-size:11px;border:2px solid var(--ink);border-radius:999px;padding:3px 9px;background:var(--paper);white-space:nowrap}
+  .empty{display:none;padding:18px;border:2px dashed var(--ink);border-radius:14px;font-family:var(--mono);font-size:13px;text-align:center}
+  .empty.show{display:block}
+
+  .legend{margin-top:18px;padding-top:12px;border-top:2px dashed var(--ink);font-size:14px}
+  kbd{font-family:var(--mono);font-size:12px;border:2px solid var(--ink);border-radius:6px;padding:0 6px;background:var(--paper);box-shadow:1px 1px 0 var(--ink)}
+
+  @media (min-width:861px){.surah-list{max-height:72vh;overflow:auto}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <span class="kicker mono">Murottal · Retro Edition</span>
+      <h1>Juz 30<br><span>Amma.</span></h1>
+    </div>
+    <div class="stamp" aria-label="Reciter: Mishary Rashid Alafasy">
+      <small>Reciter</small>
+      Mishary Rashid Alafasy
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- NOW PLAYING -->
+    <section class="now" aria-label="Sedang diputar">
+      <div class="cover">
+        <div class="cover-top">
+          <span class="pill">No. Surah</span>
+          <span class="pill">Juz 30 · 564 ayat</span>
+        </div>
+        <p class="bignum" id="bigNum" aria-hidden="true">078</p>
+        <p class="cover-ar" id="coverAr">النبأ</p>
+        <p class="cover-tr" id="coverTr">An-Naba'</p>
+        <p class="cover-mean" id="coverMean">Berita Besar · 40 ayat</p>
+        <span class="cover-dots" aria-hidden="true"></span>
+      </div>
+
+      <div class="status-row">
+        <span class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Siap</span></span>
+        <span class="stamp-reciter">Mishary Rashid Alafasy</span>
+      </div>
+
+      <div class="notice" id="notice" role="alert">
+        <strong id="noticeTitle"></strong>
+        <span id="noticeBody"></span>
+        <div style="margin-top:8px"><button class="btn" id="retryBtn" type="button">Coba lagi</button></div>
+      </div>
+
+      <div class="bar">
+        <input type="range" id="progress" min="0" max="0" step="0.1" value="0" aria-label="Posisi audio">
+      </div>
+      <div class="times"><span id="curTime">00:00</span><span id="durTime">--:--</span></div>
+
+      <div class="controls">
+        <button class="btn round" type="button" id="prevBtn" aria-label="Surah sebelumnya" title="Sebelumnya"></button>
+        <button class="btn play" type="button" id="playBtn" aria-label="Putar" title="Putar / jeda (Spasi)"></button>
+        <button class="btn round" type="button" id="nextBtn" aria-label="Surah berikutnya" title="Berikutnya"></button>
+      </div>
+
+      <div class="secondary">
+        <button class="btn" type="button" id="loopBtn" aria-label="Mode ulang: off"></button>
+        <button class="btn" type="button" id="speedBtn" aria-label="Kecepatan putar">1x</button>
+        <div class="vol">
+          <button class="btn round" type="button" id="muteBtn" aria-label="Bisukan" style="box-shadow:none;border-width:2px;width:36px;height:36px;min-width:36px;min-height:36px"></button>
+          <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        </div>
+      </div>
+
+      <audio id="audio" preload="metadata"></audio>
+    </section>
+
+    <!-- LIST -->
+    <section aria-label="Daftar surah">
+      <div class="list-head">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="#5EA9B8" stroke="#22201E" stroke-width="2.5"/>
+            <path d="M16 16l5 5" stroke="#22201E" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <input class="search" id="search" type="search" placeholder="Cari surah: nama, arti, nomor…" aria-label="Cari surah">
+        </div>
+        <button class="btn meanbtn" type="button" id="meanBtn" aria-pressed="false">Arti: off</button>
+      </div>
+      <p class="count" id="count"></p>
+      <ul class="surah-list" id="list" aria-label="Surah Juz 30"></ul>
+      <p class="empty" id="empty">Tidak ada surah yang cocok.</p>
+
+      <div class="legend">
+        <kbd>Spasi</kbd> putar/jeda &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Juz 30: nomor, nama Arab, transliterasi, arti singkat, jumlah ayat
+  const SURAHS = [
+    {n:78,ar:"النبأ",tr:"An-Naba'",mean:"Berita Besar",v:40},
+    {n:79,ar:"النازعات",tr:"An-Nazi'at",mean:"Malaikat yang mencabut",v:46},
+    {n:80,ar:"عبس",tr:"'Abasa",mean:"Dia bermuka masam",v:42},
+    {n:81,ar:"التكوير",tr:"At-Takwir",mean:"Menggulung",v:29},
+    {n:82,ar:"الانفطار",tr:"Al-Infitar",mean:"Terbelah",v:19},
+    {n:83,ar:"المطففين",tr:"Al-Mutaffifin",mean:"Orang-orang curang",v:36},
+    {n:84,ar:"الانشقاق",tr:"Al-Insyiqaq",mean:"Terbelah",v:25},
+    {n:85,ar:"البروج",tr:"Al-Buruj",mean:"Gugusan bintang",v:22},
+    {n:86,ar:"الطارق",tr:"At-Tariq",mean:"Yang datang di malam hari",v:17},
+    {n:87,ar:"الأعلى",tr:"Al-A'la",mean:"Yang Maha Tinggi",v:19},
+    {n:88,ar:"الغاشية",tr:"Al-Gasyiyah",mean:"Hari Pembalasan",v:26},
+    {n:89,ar:"الفجر",tr:"Al-Fajr",mean:"Fajar",v:30},
+    {n:90,ar:"البلد",tr:"Al-Balad",mean:"Negeri",v:20},
+    {n:91,ar:"الشمس",tr:"Asy-Syams",mean:"Matahari",v:15},
+    {n:92,ar:"الليل",tr:"Al-Lail",mean:"Malam",v:21},
+    {n:93,ar:"الضحى",tr:"Ad-Duha",mean:"Waktu dhuha",v:11},
+    {n:94,ar:"الشرح",tr:"Asy-Syarh",mean:"Melapangkan",v:8},
+    {n:95,ar:"التين",tr:"At-Tin",mean:"Buah tin",v:8},
+    {n:96,ar:"العلق",tr:"Al-'Alaq",mean:"Segumpal darah",v:19},
+    {n:97,ar:"القدر",tr:"Al-Qadr",mean:"Kemuliaan",v:5},
+    {n:98,ar:"البينة",tr:"Al-Bayyinah",mean:"Bukti nyata",v:8},
+    {n:99,ar:"الزلزلة",tr:"Az-Zalzalah",mean:"Kegoncangan",v:8},
+    {n:100,ar:"العاديات",tr:"Al-'Adiyat",mean:"Kuda perang",v:11},
+    {n:101,ar:"القارعة",tr:"Al-Qari'ah",mean:"Hari Kiamat",v:11},
+    {n:102,ar:"التكاثر",tr:"At-Takasur",mean:"Bermegah-megahan",v:8},
+    {n:103,ar:"العصر",tr:"Al-'Asr",mean:"Masa",v:3},
+    {n:104,ar:"الهمزة",tr:"Al-Humazah",mean:"Pengumpat",v:9},
+    {n:105,ar:"الفيل",tr:"Al-Fil",mean:"Pasukan bergajah",v:5},
+    {n:106,ar:"قريش",tr:"Quraisy",mean:"Suku Quraisy",v:4},
+    {n:107,ar:"الماعون",tr:"Al-Ma'un",mean:"Barang berguna",v:7},
+    {n:108,ar:"الكوثر",tr:"Al-Kautsar",mean:"Nikmat yang banyak",v:3},
+    {n:109,ar:"الكافرون",tr:"Al-Kafirun",mean:"Orang-orang kafir",v:6},
+    {n:110,ar:"النصر",tr:"An-Nasr",mean:"Pertolongan",v:3},
+    {n:111,ar:"المسد",tr:"Al-Masad",mean:"Sabut yang dililitkan",v:5},
+    {n:112,ar:"الإخلاص",tr:"Al-Ikhlas",mean:"Ikhlas",v:4},
+    {n:113,ar:"الفلق",tr:"Al-Falaq",mean:"Waktu subuh",v:5},
+    {n:114,ar:"الناس",tr:"An-Nas",mean:"Manusia",v:6}
+  ];
+
+  // Mishary Rashid Alafasy — file per surah 3 digit: 078.mp3 … 114.mp3
+  const AUDIO_BASE = "https://server8.mp3quran.net/afs/";
+  const STORE_KEY = "juz30-v2-state";
+  const SPEEDS = [0.75, 1, 1.25];
+  const LOOPS = ["off", "one", "all"];
+  const LOOP_LABEL = {off:"Ulang: off", one:"Ulang: 1", all:"Ulang: semua"};
+  const SLOW_MS = 4000;
+
+  // Ikon flat 2D: outline #22201E, fill solid, tanpa gradien
+  const ICON = {
+    play:  '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="#E76F51" stroke="#22201E" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="5" height="15" rx="1.5" fill="#E76F51" stroke="#22201E" stroke-width="2.2"/><rect x="14" y="4.5" width="5" height="15" rx="1.5" fill="#E76F51" stroke="#22201E" stroke-width="2.2"/></svg>',
+    prev:  '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="2.6" height="14" rx="1" fill="#22201E"/><path d="M19.5 5.5v13l-10-6.5z" fill="#5EA9B8" stroke="#22201E" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    next:  '<svg viewBox="0 0 24 24"><rect x="17.4" y="5" width="2.6" height="14" rx="1" fill="#22201E"/><path d="M4.5 5.5v13l10-6.5z" fill="#5EA9B8" stroke="#22201E" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    loopOff: '<svg viewBox="0 0 24 24"><path d="M5 11V9a3 3 0 0 1 3-3h10l-2.5-2.5M19 13v2a3 3 0 0 1-3 3H6l2.5 2.5" fill="none" stroke="#22201E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    loopAll: '<svg viewBox="0 0 24 24"><path d="M5 11V9a3 3 0 0 1 3-3h10l-2.5-2.5M19 13v2a3 3 0 0 1-3 3H6l2.5 2.5" fill="none" stroke="#22201E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="0" /></svg>',
+    loopOne: '<svg viewBox="0 0 24 24"><path d="M5 11V9a3 3 0 0 1 3-3h10l-2.5-2.5M19 13v2a3 3 0 0 1-3 3H6l2.5 2.5" fill="none" stroke="#22201E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 9.5h1.5v5" fill="none" stroke="#22201E" stroke-width="2" stroke-linecap="round"/></svg>',
+    volume:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F4C44E" stroke="#22201E" stroke-width="2.2" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#22201E" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    mute:  '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#C89EC4" stroke="#22201E" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="#E76F51" stroke-width="2.4" stroke-linecap="round"/></svg>'
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const audio = $("audio"), list = $("list"), search = $("search");
+  const playBtn = $("playBtn"), progress = $("progress"), statusEl = $("status"), statusText = $("statusText");
+  const loopBtn = $("loopBtn"), speedBtn = $("speedBtn"), muteBtn = $("muteBtn"), volume = $("volume");
+  const notice =
