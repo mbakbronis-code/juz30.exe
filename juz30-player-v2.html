@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juz 30 · Mishary Rashid Alafasy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#E76F51">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Noto+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -439,7 +444,7 @@
   /* ---------- playback ---------- */
   function loadSurah(i, seekTo) {
     idx = (i + SURAHS.length) % SURAHS.length;
-    renderCover(); updateActive(); hideNotice(); clearSlow();
+    renderCover(); updateActive(); hideNotice(); clearSlow(); updateMediaSession();
     pendingSeek = seekTo > 0 ? seekTo : null;
     progress.value = 0; progress.max = 0; updateProgressFill();
     $("curTime").textContent = "00:00"; $("durTime").textContent = "--:--";
@@ -477,7 +482,7 @@
       audio.currentTime = Math.min(pendingSeek, Math.max(0, audio.duration - 1));
       pendingSeek = null;
     }
-    updateProgressFill();
+    updateProgressFill(); updatePositionState();
   });
   audio.addEventListener("canplay", () => {
     clearSlow(); hideNotice();
@@ -492,14 +497,14 @@
   });
   audio.addEventListener("stalled", () => setStatus("loading", "Jaringan lambat…"));
   audio.addEventListener("playing", () => { clearSlow(); hideNotice(); setStatus("playing", "Memutar"); updatePlayIcon(); });
-  audio.addEventListener("play", updatePlayIcon);
+  audio.addEventListener("play", () => { updatePlayIcon(); setMSState("playing"); });
   audio.addEventListener("pause", () => {
-    updatePlayIcon();
+    updatePlayIcon(); setMSState("paused");
     if (!audio.ended && !statusEl.classList.contains("error")) setStatus("", "Dijeda");
     save(true);
   });
   audio.addEventListener("timeupdate", () => {
-    if (!isNaN(audio.duration)) { progress.value = audio.currentTime; updateProgressFill(); }
+    if (!isNaN(audio.duration)) { progress.value = audio.currentTime; updateProgressFill(); updatePositionState(); }
     $("curTime").textContent = fmt(audio.currentTime);
     save(false);
   });
@@ -578,6 +583,52 @@
   });
 
   window.addEventListener("pagehide", () => save(true));
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => { /* offline/file:// : abaikan */ });
+    });
+  }
+
+  /* ---------- media session (lock screen / notifikasi) ---------- */
+  const hasMS = "mediaSession" in navigator;
+  function updateMediaSession() {
+    if (!hasMS) return;
+    const s = SURAHS[idx];
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: s.tr + " · " + s.ar,
+        artist: "Mishary Rashid Alafasy",
+        album: "Juz 30 · Amma",
+        artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }]
+      });
+    } catch (e) {}
+  }
+  function setMSState(st) {
+    if (hasMS) navigator.mediaSession.playbackState = st;
+  }
+  function updatePositionState() {
+    if (!hasMS || !navigator.mediaSession.setPositionState) return;
+    if (!isFinite(audio.duration) || audio.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: audio.duration,
+        playbackRate: audio.playbackRate,
+        position: Math.min(audio.currentTime, audio.duration)
+      });
+    } catch (e) {}
+  }
+  if (hasMS) {
+    const h = {
+      play: () => play(),
+      pause: () => audio.pause(),
+      previoustrack: () => prev(),
+      nexttrack: () => next(true),
+      seekbackward: (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 10)); },
+      seekforward: (d) => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + (d.seekOffset || 10)); },
+      seekto: (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; }
+    };
+    Object.keys(h).forEach((k) => { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} });
+  }
 
   /* ---------- init ---------- */
   $("prevBtn").innerHTML = ICON.prev;

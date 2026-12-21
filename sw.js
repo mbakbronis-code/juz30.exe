@@ -1,7 +1,7 @@
 // Service worker: cache app shell agar bisa dibuka offline & installable.
 // Audio (cross-origin) tidak di-cache di sini; langsung ke network.
-const CACHE = "juz30-v2-shell-1";
-const SHELL = ["./", "./juz30-player-v2.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "juz30-v2-shell-2";
+const SHELL = ["./", "./juz30-player-v2.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
