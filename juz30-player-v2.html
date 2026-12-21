@@ -4,10 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juz 30 · Mishary Rashid Alafasy</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#E76F51">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Noto+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -331,4 +327,267 @@
   const audio = $("audio"), list = $("list"), search = $("search");
   const playBtn = $("playBtn"), progress = $("progress"), statusEl = $("status"), statusText = $("statusText");
   const loopBtn = $("loopBtn"), speedBtn = $("speedBtn"), muteBtn = $("muteBtn"), volume = $("volume");
-  const notice =
+  const notice = $("notice");
+
+  let idx = 0, loopMode = "off", speedIdx = 1;
+  let pendingSeek = null, lastSave = 0, filterQuery = "", showMean = false, slowTimer = null;
+
+  const pad3 = (n) => String(n).padStart(3, "0");
+  const fmt = (s) => {
+    if (!isFinite(s) || s < 0) return "--:--";
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  };
+
+  /* ---------- status & notice ---------- */
+  function setStatus(kind, text) {
+    statusEl.className = "status" + (kind ? " " + kind : "");
+    statusText.textContent = text;
+  }
+  function showNotice(kind, title, body) {
+    notice.className = "notice show " + kind;
+    $("noticeTitle").textContent = title;
+    $("noticeBody").textContent = body;
+    $("retryBtn").style.display = kind === "error" ? "" : "none";
+  }
+  function hideNotice() { notice.className = "notice"; }
+  function clearSlow() { clearTimeout(slowTimer); slowTimer = null; }
+
+  /* ---------- persistence ---------- */
+  function save(force) {
+    const now = Date.now();
+    if (!force && now - lastSave < 3000) return;
+    lastSave = now;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ n: SURAHS[idx].n, t: Math.floor(audio.currentTime || 0) }));
+    } catch (e) { /* storage tidak tersedia */ }
+  }
+  function restore() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      if (!s) return null;
+      const i = SURAHS.findIndex((x) => x.n === s.n);
+      return i < 0 ? null : { i, t: Math.max(0, Number(s.t) || 0) };
+    } catch (e) { return null; }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderCover() {
+    const s = SURAHS[idx];
+    $("bigNum").textContent = pad3(s.n);
+    $("coverAr").textContent = s.ar;
+    $("coverTr").textContent = s.tr;
+    $("coverMean").textContent = s.mean + " · " + s.v + " ayat";
+    document.title = s.tr + " · Juz 30";
+  }
+
+  function renderList() {
+    const q = filterQuery.trim().toLowerCase();
+    const frag = document.createDocumentFragment();
+    let count = 0;
+    SURAHS.forEach((s, i) => {
+      if (q && !(s.n + " " + s.ar + " " + s.tr + " " + s.mean).toLowerCase().includes(q)) return;
+      count++;
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row";
+      btn.dataset.i = i;
+      btn.setAttribute("aria-current", i === idx ? "true" : "false");
+      btn.setAttribute("aria-label", `Surah ${s.n} ${s.tr}, ${s.mean}, ${s.v} ayat`);
+      btn.innerHTML =
+        `<span class="badge c${i % 5}">${pad3(s.n)}</span>` +
+        `<span class="names"><span class="ar-name">${s.ar}</span>` +
+        `<span class="tr">${s.tr}</span>` +
+        `<span class="mean">${s.mean}</span></span>` +
+        `<span class="verses">${s.v} ayat</span>`;
+      li.appendChild(btn);
+      frag.appendChild(li);
+    });
+    list.replaceChildren(frag);
+    $("empty").classList.toggle("show", count === 0);
+    $("count").textContent = count + " dari " + SURAHS.length + " surah";
+  }
+
+  function updateActive() {
+    list.querySelectorAll(".row").forEach((b) => {
+      b.setAttribute("aria-current", Number(b.dataset.i) === idx ? "true" : "false");
+    });
+    const a = list.querySelector('.row[aria-current="true"]');
+    if (a) a.scrollIntoView({ block: "nearest" });
+  }
+
+  function updatePlayIcon() {
+    const playing = !audio.paused && !audio.ended;
+    playBtn.innerHTML = playing ? ICON.pause : ICON.play;
+    playBtn.setAttribute("aria-label", playing ? "Jeda" : "Putar");
+  }
+  function updateLoopIcon() {
+    loopBtn.innerHTML = (loopMode === "one" ? ICON.loopOne : loopMode === "all" ? ICON.loopAll : ICON.loopOff) +
+      '<span>' + LOOP_LABEL[loopMode] + '</span>';
+    loopBtn.classList.toggle("on", loopMode !== "off");
+    loopBtn.setAttribute("aria-label", "Mode ulang: " + loopMode);
+  }
+  function updateMuteIcon() {
+    const m = audio.muted || audio.volume === 0;
+    muteBtn.innerHTML = m ? ICON.mute : ICON.volume;
+    muteBtn.setAttribute("aria-label", m ? "Aktifkan suara" : "Bisukan");
+  }
+  function updateProgressFill() {
+    progress.style.setProperty("--p", (progress.max > 0 ? (progress.value / progress.max) * 100 : 0) + "%");
+  }
+
+  /* ---------- playback ---------- */
+  function loadSurah(i, seekTo) {
+    idx = (i + SURAHS.length) % SURAHS.length;
+    renderCover(); updateActive(); hideNotice(); clearSlow();
+    pendingSeek = seekTo > 0 ? seekTo : null;
+    progress.value = 0; progress.max = 0; updateProgressFill();
+    $("curTime").textContent = "00:00"; $("durTime").textContent = "--:--";
+    audio.src = AUDIO_BASE + pad3(SURAHS[idx].n) + ".mp3";
+    audio.playbackRate = SPEEDS[speedIdx];
+    setStatus("loading", "Memuat…");
+    audio.load();
+    save(true);
+  }
+  function play() {
+    if (!audio.src) return;
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => { /* error ditangani event 'error' */ });
+  }
+  function togglePlay() { audio.paused ? play() : audio.pause(); }
+
+  function next(autoplay) {
+    if (idx === SURAHS.length - 1 && loopMode !== "all") {
+      audio.pause(); setStatus("", "Selesai · Juz 30"); return;
+    }
+    loadSurah(idx + 1);
+    if (autoplay !== false) play();
+  }
+  function prev() {
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    if (idx === 0 && loopMode !== "all") { audio.currentTime = 0; return; }
+    loadSurah(idx - 1); play();
+  }
+
+  /* ---------- events ---------- */
+  audio.addEventListener("loadedmetadata", () => {
+    progress.max = audio.duration || 0;
+    $("durTime").textContent = fmt(audio.duration);
+    if (pendingSeek != null) {
+      audio.currentTime = Math.min(pendingSeek, Math.max(0, audio.duration - 1));
+      pendingSeek = null;
+    }
+    updateProgressFill();
+  });
+  audio.addEventListener("canplay", () => {
+    clearSlow(); hideNotice();
+    setStatus(audio.paused ? "" : "playing", audio.paused ? "Siap" : "Memutar");
+  });
+  audio.addEventListener("waiting", () => {
+    setStatus("loading", "Buffering…");
+    clearSlow();
+    slowTimer = setTimeout(() => {
+      showNotice("slow", "Jaringan lambat", "Audio masih disiapkan. Tunggu sebentar, atau coba lagi nanti.");
+    }, SLOW_MS);
+  });
+  audio.addEventListener("stalled", () => setStatus("loading", "Jaringan lambat…"));
+  audio.addEventListener("playing", () => { clearSlow(); hideNotice(); setStatus("playing", "Memutar"); updatePlayIcon(); });
+  audio.addEventListener("play", updatePlayIcon);
+  audio.addEventListener("pause", () => {
+    updatePlayIcon();
+    if (!audio.ended && !statusEl.classList.contains("error")) setStatus("", "Dijeda");
+    save(true);
+  });
+  audio.addEventListener("timeupdate", () => {
+    if (!isNaN(audio.duration)) { progress.value = audio.currentTime; updateProgressFill(); }
+    $("curTime").textContent = fmt(audio.currentTime);
+    save(false);
+  });
+  audio.addEventListener("ended", () => {
+    if (loopMode === "one") { audio.currentTime = 0; play(); return; }
+    next(true);
+  });
+  audio.addEventListener("error", () => {
+    clearSlow(); audio.pause();
+    setStatus("error", "Gagal memuat");
+    showNotice("error", "Audio gagal dimuat", "Cek koneksi internet kamu, lalu coba lagi.");
+    updatePlayIcon();
+  });
+
+  playBtn.addEventListener("click", togglePlay);
+  $("nextBtn").addEventListener("click", () => next(true));
+  $("prevBtn").addEventListener("click", prev);
+  $("retryBtn").addEventListener("click", () => { const t = audio.currentTime || 0; loadSurah(idx, t); play(); });
+
+  progress.addEventListener("input", () => {
+    audio.currentTime = Number(progress.value);
+    $("curTime").textContent = fmt(audio.currentTime);
+    updateProgressFill();
+  });
+
+  loopBtn.addEventListener("click", () => {
+    loopMode = LOOPS[(LOOPS.indexOf(loopMode) + 1) % LOOPS.length];
+    updateLoopIcon();
+  });
+
+  speedBtn.addEventListener("click", () => {
+    speedIdx = (speedIdx + 1) % SPEEDS.length;
+    audio.playbackRate = SPEEDS[speedIdx];
+    speedBtn.textContent = SPEEDS[speedIdx] + "x";
+    speedBtn.setAttribute("aria-label", "Kecepatan putar " + SPEEDS[speedIdx] + "x");
+  });
+
+  volume.addEventListener("input", () => {
+    audio.volume = Number(volume.value);
+    audio.muted = audio.volume === 0;
+    updateMuteIcon();
+  });
+  muteBtn.addEventListener("click", () => {
+    audio.muted = !audio.muted;
+    updateMuteIcon();
+  });
+
+  list.addEventListener("click", (e) => {
+    const row = e.target.closest(".row");
+    if (!row) return;
+    const i = Number(row.dataset.i);
+    if (i === idx) { togglePlay(); return; }
+    loadSurah(i); play();
+  });
+
+  search.addEventListener("input", () => { filterQuery = search.value; renderList(); });
+
+  $("meanBtn").addEventListener("click", (e) => {
+    showMean = !showMean;
+    list.classList.toggle("show-mean", showMean);
+    e.currentTarget.setAttribute("aria-pressed", String(showMean));
+    e.currentTarget.textContent = "Arti: " + (showMean ? "on" : "off");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (t && (t.isContentEditable || (t.tagName === "INPUT" && t.type !== "range"))) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key === "ArrowLeft" && !(t && t.type === "range")) {
+      audio.currentTime = Math.max(0, audio.currentTime - 5);
+    } else if (e.key === "ArrowRight" && !(t && t.type === "range")) {
+      audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+    }
+  });
+
+  window.addEventListener("pagehide", () => save(true));
+
+  /* ---------- init ---------- */
+  $("prevBtn").innerHTML = ICON.prev;
+  $("nextBtn").innerHTML = ICON.next;
+  updateLoopIcon(); updateMuteIcon(); updatePlayIcon();
+  renderList();
+  const saved = restore();
+  loadSurah(saved ? saved.i : 0, saved ? saved.t : 0);
+  setStatus("", "Siap");
+})();
+</script>
+</body>
+</html>
